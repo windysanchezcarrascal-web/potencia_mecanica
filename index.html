@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Explorador de la Potencia Mecánica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B2545; --bg-deep:#081b38; --panel:#123262; --panel-2:#163a72;
+    --grid:rgba(142,202,230,0.14);
+    --ink:#EAF2FA; --muted:#93AFCE;
+    --amber:#FFB703; --amber-dim:rgba(255,183,3,0.18);
+    --green:#52B788; --green-dim:rgba(82,183,136,0.16);
+    --coral:#E76F51; --coral-dim:rgba(231,111,81,0.16);
+    --blue:#8ECAE6; --blue-dim:rgba(142,202,230,0.16);
+    --neutral:#9FB7D1; --neutral-dim:rgba(159,183,209,0.14);
+    --line:rgba(234,242,250,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      radial-gradient(ellipse at top, var(--panel) 0%, var(--bg) 55%, var(--bg-deep) 100%);
+    color:var(--ink); font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh; padding:28px 18px 60px;
+  }
+  .wrap{max-width:1000px;margin:0 auto;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; letter-spacing:0.18em; text-transform:uppercase;
+    font-size:12px; color:var(--amber); border:1px solid rgba(255,183,3,0.4);
+    display:inline-block; padding:4px 10px; border-radius:2px;
+  }
+  h1{ font-family:'IBM Plex Mono', monospace; font-size:clamp(26px,4.6vw,42px); font-weight:700; margin:14px 0 6px; letter-spacing:-0.01em; }
+  .sub{color:var(--muted); font-size:16px; max-width:680px; line-height:1.5; margin:0 0 26px;}
+
+  .tabbar{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+  .tab{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.05em; text-transform:uppercase;
+    color:var(--muted); background:transparent; border:1px solid var(--line); border-radius:20px;
+    padding:8px 16px; cursor:pointer; transition:all .15s ease;
+  }
+  .tab.active{background:var(--amber);color:#1a1200;border-color:var(--amber);font-weight:600;}
+  .tab:hover:not(.active){border-color:var(--amber);color:var(--amber);}
+
+  .card{ background:linear-gradient(180deg, var(--panel-2), var(--panel)); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:18px; }
+  .card h2{font-family:'IBM Plex Mono',monospace;font-size:15px;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin:0 0 14px;}
+
+  /* ---- Race scenario ---- */
+  .race-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media (max-width:760px){.race-grid{grid-template-columns:1fr;}}
+  .runner-panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;}
+  .runner-name{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--amber);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;}
+  svg.stairs{width:100%;height:auto;display:block;background:transparent;}
+  .time-slider label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;}
+  input[type=range]{ width:100%; -webkit-appearance:none; height:6px; border-radius:4px; background:var(--line); margin:10px 0 6px; }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px;height:18px;border-radius:50%; background:var(--amber); border:3px solid var(--bg-deep); cursor:pointer; box-shadow:0 0 0 2px var(--amber); }
+  input[type=range]::-moz-range-thumb{ width:18px;height:18px;border-radius:50%; background:var(--amber);border:3px solid var(--bg-deep);cursor:pointer; }
+  .readout{font-family:'IBM Plex Mono',monospace;color:var(--amber);font-weight:700;}
+  .stat-row{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:13px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);}
+  .stat-row span:last-child{color:var(--ink);font-weight:600;}
+  .power-bar-track{height:16px;border-radius:8px;background:var(--neutral-dim);border:1px solid var(--line);margin-top:10px;overflow:hidden;}
+  .power-bar-fill{height:100%;border-radius:8px;transition:width .2s ease;background:var(--amber);}
+
+  .formula-strip{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--blue);background:rgba(142,202,230,0.08);border:1px solid rgba(142,202,230,0.3);border-radius:6px;padding:8px 12px;margin-top:10px;}
+
+  .verdict-box{margin-top:16px;padding:14px 16px;border-left:3px solid var(--amber);background:rgba(255,255,255,0.03);border-radius:4px;font-size:14.5px;line-height:1.6;}
+
+  /* ---- Angle scenario ---- */
+  .angle-layout{display:grid;grid-template-columns:260px 1fr;gap:18px;}
+  @media (max-width:760px){.angle-layout{grid-template-columns:1fr;}}
+  svg#angleScene{width:100%;height:auto;display:block;}
+  .component-readout{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+  .comp-row{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:13px;padding:6px 10px;border-radius:6px;}
+  .comp-row.h{background:var(--green-dim);color:var(--green);}
+  .comp-row.v{background:var(--blue-dim);color:var(--blue);}
+  .comp-row.total{background:var(--amber-dim);color:var(--amber);}
+
+  /* ---- No-work scenario ---- */
+  svg#holdScene{width:100%;height:auto;display:block;}
+  .zero-banner{ text-align:center; font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:700; color:var(--coral); margin-top:14px; }
+
+  .legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:8px;padding-top:14px;border-top:1px solid var(--line);}
+  .legend-item{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);}
+  .legend-swatch{width:22px;height:3px;border-radius:2px;}
+  .footer-note{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.6;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="eyebrow">Física · Grado décimo · I.E. Cornejo</span>
+  <h1>Explorador de la Potencia Mecánica</h1>
+  <p class="sub">Compara situaciones cotidianas sin ir a un laboratorio: el mismo trabajo hecho en distinto tiempo, una fuerza aplicada en ángulo, y qué pasa cuando no hay trabajo mecánico.</p>
+
+  <div class="tabbar">
+    <button class="tab active" data-mode="race">Comparar potencia (escaleras)</button>
+    <button class="tab" data-mode="angle">Fuerza en ángulo</button>
+    <button class="tab" data-mode="hold">Sin trabajo, sin potencia</button>
+  </div>
+
+  <!-- RACE SCENARIO -->
+  <div id="panel-race" class="card">
+    <h2>Dos estudiantes suben la misma escalera cargando la misma caja</h2>
+    <div class="race-grid">
+      <div class="runner-panel" id="runnerA"></div>
+      <div class="runner-panel" id="runnerB"></div>
+    </div>
+    <div class="formula-strip">W = F × d &nbsp;&nbsp;|&nbsp;&nbsp; P = W / t &nbsp;&nbsp;|&nbsp;&nbsp; Peso de la caja = 150 N &nbsp;&nbsp;|&nbsp;&nbsp; Altura de la escalera = 3 m &nbsp;&nbsp;→&nbsp;&nbsp; W = 450 J (igual para ambos)</div>
+    <div class="verdict-box" id="raceVerdict"></div>
+  </div>
+
+  <!-- ANGLE SCENARIO -->
+  <div id="panel-angle" class="card" style="display:none;">
+    <h2>Halar una maleta con la correa en ángulo</h2>
+    <div class="angle-layout">
+      <div>
+        <label style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;">Ángulo de la correa: <span class="readout" id="angleReadout">0°</span></label>
+        <input type="range" id="angleSlider" min="0" max="80" value="0" step="1">
+        <div class="component-readout">
+          <div class="comp-row total"><span>Fuerza aplicada (correa)</span><span id="fTotal">50 N</span></div>
+          <div class="comp-row h"><span>Componente horizontal (hace trabajo)</span><span id="fHoriz">50 N</span></div>
+          <div class="comp-row v"><span>Componente vertical (no hace trabajo aquí)</span><span id="fVert">0 N</span></div>
+        </div>
+        <div class="formula-strip">Desplazamiento = 4 m (horizontal)<br>W = F horizontal × d</div>
+      </div>
+      <div>
+        <svg id="angleScene" viewBox="0 0 500 260"></svg>
+        <div class="verdict-box" id="angleVerdict"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOLD SCENARIO -->
+  <div id="panel-hold" class="card" style="display:none;">
+    <h2>Sostener una bolsa pesada sin moverte del lugar</h2>
+    <svg id="holdScene" viewBox="0 0 500 200"></svg>
+    <label style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;">Tiempo sosteniendo la bolsa: <span class="readout" id="holdTimeReadout">5 s</span></label>
+    <input type="range" id="holdSlider" min="1" max="60" value="5" step="1">
+    <div class="formula-strip">F = 50 N &nbsp;&nbsp;|&nbsp;&nbsp; d = 0 m &nbsp;&nbsp;→&nbsp;&nbsp; W = F × d = 50 N × 0 m = 0 J</div>
+    <div class="zero-banner" id="holdPowerText">P = 0 J / 5 s = 0 W</div>
+    <div class="verdict-box">Sin importar cuánto tiempo pase en el control de arriba, la potencia siempre será cero: no hay desplazamiento, así que no hay trabajo, y sin trabajo no puede haber potencia.</div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--amber);"></span> Fuerza / dato variable</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--green);"></span> Componente que sí realiza trabajo</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--blue);"></span> Componente que no realiza trabajo (en ese movimiento)</div>
+    <div class="legend-item"><span class="legend-swatch" style="background:var(--coral);"></span> Trabajo o potencia nula</div>
+  </div>
+  <p class="footer-note">Herramienta de apoyo — Guía didáctica "La potencia mecánica en la vida cotidiana" · I.E. Cornejo</p>
+</div>
+
+<script>
+/* ---------------- TAB SWITCHING ---------------- */
+const panels = { race: document.getElementById('panel-race'), angle: document.getElementById('panel-angle'), hold: document.getElementById('panel-hold') };
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    Object.values(panels).forEach(p=>p.style.display='none');
+    panels[tab.dataset.mode].style.display='block';
+  });
+});
+
+/* ---------------- RACE SCENARIO ---------------- */
+const WEIGHT = 150; // N
+const HEIGHT = 3; // m
+const WORK = WEIGHT * HEIGHT; // 450 J
+
+function stairsSVG(progressPct, color){
+  // progressPct 0-100 how far up the stairs the character is
+  const steps = 6;
+  let stepsSVG = '';
+  for(let i=0;i<steps;i++){
+    const x = 30 + i*28;
+    const y = 170 - i*22;
+    stepsSVG += `<rect x="${x}" y="${y}" width="28" height="10" fill="rgba(234,242,250,0.25)"/>`;
+  }
+  const idx = Math.min(steps-1, Math.floor((progressPct/100)*steps));
+  const cx = 30 + idx*28 + 14;
+  const cy = 170 - idx*22 - 14;
+  return `<svg class="stairs" viewBox="0 0 220 190">
+    <line x1="20" y1="180" x2="200" y2="180" stroke="rgba(234,242,250,0.3)" stroke-width="2"/>
+    ${stepsSVG}
+    <circle cx="${cx}" cy="${cy}" r="10" fill="${color}"/>
+    <rect x="${cx-7}" y="${cy+8}" width="14" height="20" rx="3" fill="${color}" opacity="0.85"/>
+    <rect x="${cx-16}" y="${cy+10}" width="10" height="10" fill="#FFB703" opacity="0.9"/>
+  </svg>`;
+}
+
+function renderRunner(el, name, time, color){
+  const power = WORK / time;
+  el.innerHTML = `
+    <div class="runner-name">${name}</div>
+    ${stairsSVG(Math.min(100, (6/time)*40), color)}
+    <label class="time-slider"><span>Tiempo empleado: <span class="readout" id="t-${name}">${time} s</span></span></label>
+    <input type="range" min="3" max="15" step="1" value="${time}" id="slider-${name}">
+    <div class="stat-row"><span>Trabajo</span><span>${WORK} J</span></div>
+    <div class="stat-row"><span>Potencia</span><span>${power.toFixed(1)} W</span></div>
+    <div class="power-bar-track"><div class="power-bar-fill" style="width:${Math.min(100,(power/150)*100)}%; background:${color};"></div></div>
+  `;
+}
+
+let timeA = 6, timeB = 9;
+function updateRace(){
+  renderRunner(document.getElementById('runnerA'), 'Estudiante A', timeA, '#52B788');
+  renderRunner(document.getElementById('runnerB'), 'Estudiante B', timeB, '#8ECAE6');
+  document.getElementById('slider-Estudiante A').addEventListener('input', e=>{ timeA=parseInt(e.target.value,10); updateRace(); });
+  document.getElementById('slider-Estudiante B').addEventListener('input', e=>{ timeB=parseInt(e.target.value,10); updateRace(); });
+  const pA = WORK/timeA, pB = WORK/timeB;
+  let verdict;
+  if(Math.abs(pA-pB) < 0.5){
+    verdict = `Ambos tardaron lo mismo, así que su potencia también es igual: ${pA.toFixed(1)} W. Mismo trabajo, mismo tiempo, misma potencia.`;
+  } else if(pA > pB){
+    verdict = `El Estudiante A desarrolla más potencia (${pA.toFixed(1)} W) que el Estudiante B (${pB.toFixed(1)} W), aunque los dos realizaron el mismo trabajo (${WORK} J). La diferencia es el tiempo: A lo hizo más rápido.`;
+  } else {
+    verdict = `El Estudiante B desarrolla más potencia (${pB.toFixed(1)} W) que el Estudiante A (${pA.toFixed(1)} W), aunque los dos realizaron el mismo trabajo (${WORK} J). La diferencia es el tiempo: B lo hizo más rápido.`;
+  }
+  document.getElementById('raceVerdict').textContent = verdict;
+}
+updateRace();
+
+/* ---------------- ANGLE SCENARIO ---------------- */
+const F_TOTAL = 50; // N
+const D_HORIZ = 4; // m
+const angleSlider = document.getElementById('angleSlider');
+const angleReadout = document.getElementById('angleReadout');
+const fTotalEl = document.getElementById('fTotal');
+const fHorizEl = document.getElementById('fHoriz');
+const fVertEl = document.getElementById('fVert');
+const angleScene = document.getElementById('angleScene');
+const angleVerdict = document.getElementById('angleVerdict');
+
+function arrow(x1,y1,x2,y2,color,width,dashed){
+  width = width||2.5;
+  const ang = Math.atan2(y2-y1, x2-x1);
+  const headLen = 10;
+  const hx1 = x2 - headLen*Math.cos(ang - Math.PI/7);
+  const hy1 = y2 - headLen*Math.sin(ang - Math.PI/7);
+  const hx2 = x2 - headLen*Math.cos(ang + Math.PI/7);
+  const hy2 = y2 - headLen*Math.sin(ang + Math.PI/7);
+  const dash = dashed ? 'stroke-dasharray="5,4"' : '';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" ${dash} stroke-linecap="round"/>
+          <polygon points="${x2},${y2} ${hx1},${hy1} ${hx2},${hy2}" fill="${color}"/>`;
+}
+
+function drawAngleScene(deg){
+  const rad = deg*Math.PI/180;
+  const originX = 120, originY = 200;
+  const pullX = originX + Math.cos(rad)*140;
+  const pullY = originY - Math.sin(rad)*140;
+  const horizX = originX + Math.cos(rad)*140;
+  let parts = [];
+  parts.push(`<line x1="20" y1="200" x2="480" y2="200" stroke="rgba(234,242,250,0.3)" stroke-width="2"/>`);
+  // suitcase
+  parts.push(`<rect x="${originX-22}" y="${originY-40}" width="44" height="40" rx="5" fill="#163a72" stroke="#FFB703" stroke-width="2"/>`);
+  parts.push(`<circle cx="${originX-12}" cy="${originY+2}" r="5" fill="#0B2545" stroke="#93AFCE"/>`);
+  parts.push(`<circle cx="${originX+12}" cy="${originY+2}" r="5" fill="#0B2545" stroke="#93AFCE"/>`);
+  // total force arrow (amber) from top of suitcase
+  const sx = originX, sy = originY-40;
+  parts.push(arrow(sx, sy, sx+Math.cos(rad)*130, sy-Math.sin(rad)*130, '#FFB703', 3, false));
+  // horizontal component (green dashed) projection
+  parts.push(arrow(sx, sy, sx+Math.cos(rad)*130, sy, '#52B788', 2.5, true));
+  // vertical component (blue dashed)
+  parts.push(arrow(sx+Math.cos(rad)*130, sy, sx+Math.cos(rad)*130, sy-Math.sin(rad)*130, '#8ECAE6', 2.5, true));
+  // displacement arrow along ground
+  parts.push(arrow(originX-22, originY+30, originX+120, originY+30, 'rgba(234,242,250,0.7)', 2.5, true));
+  parts.push(`<text x="${originX+50}" y="${originY+50}" fill="#93AFCE" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">desplazamiento (4 m)</text>`);
+  parts.push(`<text x="${sx+Math.cos(rad)*130+10}" y="${sy-Math.sin(rad)*130-8}" fill="#FFB703" font-family="IBM Plex Mono, monospace" font-size="12">F</text>`);
+  angleScene.innerHTML = parts.join('');
+}
+
+function updateAngle(){
+  const deg = parseInt(angleSlider.value,10);
+  angleReadout.textContent = deg + '°';
+  const rad = deg*Math.PI/180;
+  const fh = F_TOTAL*Math.cos(rad);
+  const fv = F_TOTAL*Math.sin(rad);
+  fTotalEl.textContent = F_TOTAL + ' N';
+  fHorizEl.textContent = fh.toFixed(1) + ' N';
+  fVertEl.textContent = fv.toFixed(1) + ' N';
+  drawAngleScene(deg);
+  const w = fh*D_HORIZ;
+  let msg;
+  if(deg===0){
+    msg = `Con la correa horizontal, toda la fuerza se usa para mover la maleta. Trabajo = ${fh.toFixed(1)} N × ${D_HORIZ} m = ${w.toFixed(0)} J.`;
+  } else {
+    msg = `A ${deg}°, solo la componente horizontal (${fh.toFixed(1)} N) mueve la maleta hacia adelante. Trabajo = ${fh.toFixed(1)} N × ${D_HORIZ} m = ${w.toFixed(0)} J. A mayor ángulo, menor componente horizontal y menor trabajo.`;
+  }
+  angleVerdict.textContent = msg;
+}
+angleSlider.addEventListener('input', updateAngle);
+updateAngle();
+
+/* ---------------- HOLD SCENARIO ---------------- */
+const holdSlider = document.getElementById('holdSlider');
+const holdTimeReadout = document.getElementById('holdTimeReadout');
+const holdPowerText = document.getElementById('holdPowerText');
+const holdScene = document.getElementById('holdScene');
+
+function drawHoldScene(){
+  holdScene.innerHTML = `
+    <line x1="20" y1="170" x2="480" y2="170" stroke="rgba(234,242,250,0.3)" stroke-width="2"/>
+    <circle cx="250" cy="70" r="18" fill="#163a72" stroke="#FFB703" stroke-width="2"/>
+    <rect x="230" y="88" width="40" height="55" rx="6" fill="#163a72" stroke="#FFB703" stroke-width="2"/>
+    <rect x="205" y="100" width="26" height="30" rx="4" fill="#E76F51" opacity="0.85"/>
+    <rect x="269" y="100" width="26" height="30" rx="4" fill="#E76F51" opacity="0.85"/>
+    <line x1="250" y1="145" x2="240" y2="168" stroke="#163a72" stroke-width="6" stroke-linecap="round"/>
+    <line x1="250" y1="145" x2="260" y2="168" stroke="#163a72" stroke-width="6" stroke-linecap="round"/>
+    <line x1="217" y1="115" x2="217" y2="150" stroke="#FFB703" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="217,150 211,138 223,138" fill="#FFB703"/>
+    <line x1="283" y1="115" x2="283" y2="150" stroke="#FFB703" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="283,150 277,138 289,138" fill="#FFB703"/>
+    <rect x="150" y="150" width="200" height="26" rx="13" fill="rgba(231,111,81,0.15)" stroke="#E76F51" stroke-width="1"/>
+    <text x="250" y="167" fill="#E76F51" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">desplazamiento = 0 m</text>
+  `;
+}
+function updateHold(){
+  const t = parseInt(holdSlider.value,10);
+  holdTimeReadout.textContent = t + ' s';
+  holdPowerText.textContent = `P = 0 J / ${t} s = 0 W`;
+}
+holdSlider.addEventListener('input', updateHold);
+drawHoldScene();
+updateHold();
+</script>
+</body>
+</html>
